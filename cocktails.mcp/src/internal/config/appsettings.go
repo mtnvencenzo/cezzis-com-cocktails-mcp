@@ -4,7 +4,7 @@
 //
 // The package supports configuration for:
 //   - Cocktails API connection settings (host and subscription key)
-//   - Auth0 authentication settings (domain, client id, audience, scopes)
+//   - OAuth settings (identity provider, domain, client id, audience, scopes)
 //
 // Configuration is loaded from environment variables and .env files located in the
 // executable directory. The package uses a thread-safe singleton pattern to ensure
@@ -18,7 +18,7 @@ import (
 	"github.com/caarlos0/env/v11"
 )
 
-// DefaultAuth0Scopes defines the default OAuth2 scopes to request when no AUTH0_SCOPES
+// DefaultAuth0Scopes defines the default OAuth2 scopes to request from Auth0 when no OAUTH_SCOPES
 // environment variable is configured. These scopes provide basic authentication and
 // account access capabilities.
 const DefaultAuth0Scopes = "openid offline_access profile email read:owned-account write:owned-account"
@@ -55,20 +55,25 @@ type AppSettings struct {
 	// requests to the AI Search API service.
 	AISearchAPISubscriptionKey string `env:"AISEARCH_API_XKEY"`
 
-	// Auth0Domain is your Auth0 domain or custom domain.
-	// Example: "your-tenant.us.auth0.com" or "login.cezzis.com"
-	Auth0Domain string `env:"AUTH0_DOMAIN"`
+	// OAuthProvider is the identity provider: "auth0" (the default) or "zitadel".
+	OAuthProvider string `env:"OAUTH_PROVIDER" envDefault:"auth0"`
 
-	// Auth0NativeClientID is the public client identifier for your Auth0 Application (Native/Public).
-	Auth0NativeClientID string `env:"AUTH0_NATIVE_CLIENT_ID"`
+	// OAuthDomain is the identity provider's host or custom domain, or a full base URL with a scheme.
+	// Example: "login.cezzis.com" (Auth0), "auth.cezzis.com" (Zitadel) or "http://localhost:8080" (a local Zitadel)
+	OAuthDomain string `env:"OAUTH_DOMAIN"`
 
-	// Auth0Audience is the API Identifier to request an access token for.
-	// Example: "https://api.cezzis.com/cocktails"
-	Auth0AccountsAPIAudience string `env:"AUTH0_ACCOUNTS_API_AUDIENCE"`
+	// OAuthNativeClientID is the public client identifier of the native application (device flow).
+	OAuthNativeClientID string `env:"OAUTH_NATIVE_CLIENT_ID"`
 
-	// Auth0Scopes is the list of scopes to request.
-	// Example: "openid profile email offline_access cocktails:read cocktails:write"
-	Auth0Scopes string `env:"AUTH0_SCOPES"`
+	// OAuthAccountsAPIAudience identifies the Accounts API the access token is requested for: the API identifier for
+	// Auth0, or the id of the API's project for Zitadel.
+	// Example: "https://api.cezzis.com/accounts"
+	OAuthAccountsAPIAudience string `env:"OAUTH_ACCOUNTS_API_AUDIENCE"`
+
+	// OAuthScopes is the list of scopes to request. Zitadel has no custom API scopes: leave it empty to request the
+	// standard ones.
+	// Example: "openid offline_access profile email read:owned-account write:owned-account"
+	OAuthScopes string `env:"OAUTH_SCOPES"`
 
 	// PostgresHost is the hostname for the PostgreSQL server.
 	PostgresHost string `env:"POSTGRES_HOST" envDefault:"localhost"`
@@ -145,15 +150,6 @@ func GetAppSettings() *AppSettings {
 	}
 
 	return instance
-}
-
-// GetAuth0JWKSURI returns the JWKS URL for Auth0.
-// Example: https://YOUR_DOMAIN/.well-known/jwks.json
-func (a *AppSettings) GetAuth0JWKSURI() string {
-	if a.Auth0Domain == "" {
-		return ""
-	}
-	return fmt.Sprintf("https://%s/.well-known/jwks.json", a.Auth0Domain)
 }
 
 // PostgresConnString assembles a PostgreSQL connection string from decomposed settings.

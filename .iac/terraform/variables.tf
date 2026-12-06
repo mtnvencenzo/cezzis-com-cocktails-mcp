@@ -68,20 +68,36 @@ variable "app_url" {
   description = "The public URL of the application (e.g. https://www.cezzis.com)"
 }
 
-variable "auth0_domain" {
-  type = string
+variable "oauth_provider" {
+  type        = string
+  description = "The identity provider: Auth0 or Zitadel"
+  default     = "Auth0"
+
+  validation {
+    condition     = contains(["Auth0", "Zitadel"], var.oauth_provider)
+    error_message = "oauth_provider must be Auth0 or Zitadel."
+  }
 }
 
-variable "auth0_accounts_api_audience" {
-  type = string
+variable "oauth_domain" {
+  type        = string
+  description = "Identity provider host without the scheme (e.g., login.cezzis.com or auth.cezzis.com)"
 }
 
-variable "auth0_native_client_id" {
-  type = string
+variable "oauth_accounts_api_audience" {
+  type        = string
+  description = "Accounts API audience: the Auth0 API identifier, or the id of the API's Zitadel project"
 }
 
-variable "auth0_scopes" {
-  type = string
+variable "oauth_native_client_id" {
+  type        = string
+  description = "Client ID of the native application used for the device flow"
+}
+
+variable "oauth_scopes" {
+  type        = string
+  description = "Scopes to request. Leave empty for Zitadel, which has no custom API scopes"
+  default     = ""
 }
 
 variable "port" {

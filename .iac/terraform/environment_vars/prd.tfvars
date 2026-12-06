@@ -10,9 +10,10 @@ allowed_origins = [
 ]
 app_url = "https://www.cezzis.com"
 
-# Auth0 Configuration
-auth0_domain                = "login.cezzis.com"
-auth0_accounts_api_audience = "https://cezzis-accounts-api"
-auth0_native_client_id      = "6pNnUIHVbyakv27TtICiLyAQbXYxNjOQ"
-auth0_scopes                = "openid offline_access profile email read:owned-account write:owned-account"
+# OAuth (identity provider) Configuration
+oauth_provider              = "Auth0" # Auth0 until the cutover to Zitadel
+oauth_domain                = "login.cezzis.com"
+oauth_accounts_api_audience = "https://cezzis-accounts-api"
+oauth_native_client_id      = "6pNnUIHVbyakv27TtICiLyAQbXYxNjOQ"
+oauth_scopes                = "openid offline_access profile email read:owned-account write:owned-account"
 exposed_port                = "8080"
