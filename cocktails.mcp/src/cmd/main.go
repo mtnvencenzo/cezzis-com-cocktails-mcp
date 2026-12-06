@@ -162,27 +162,34 @@ func assertAppSettings(settings *config.AppSettings) {
 		telemetry.Logger.Warn().Msg("Warning: CEZZIS_BASE_URL is not set")
 	}
 
-	assertAuth0Settings(settings)
+	assertOAuthSettings(settings)
 	assertPostgresSettings(settings)
 	assertInitJobSettings(settings)
 	assertOtlpSettings(settings)
 }
 
-func assertAuth0Settings(settings *config.AppSettings) {
-	if settings.Auth0Domain == "" {
-		telemetry.Logger.Warn().Msg("Warning: AUTH0_DOMAIN is not set; authentication will fail")
+func assertOAuthSettings(settings *config.AppSettings) {
+	provider, err := settings.Provider()
+	if err != nil {
+		telemetry.Logger.Warn().Err(err).Msg("Warning: OAUTH_PROVIDER is not valid; authentication will fail")
+		return
 	}
 
-	if settings.Auth0NativeClientID == "" {
-		telemetry.Logger.Warn().Msg("Warning: AUTH0_NATIVE_CLIENT_ID is not set; authentication will fail")
+	if settings.OAuthDomain == "" {
+		telemetry.Logger.Warn().Msg("Warning: OAUTH_DOMAIN is not set; authentication will fail")
 	}
 
-	if settings.Auth0AccountsAPIAudience == "" {
-		telemetry.Logger.Warn().Msg("Warning: AUTH0_ACCOUNTS_API_AUDIENCE is not set; authentication will fail")
+	if settings.OAuthNativeClientID == "" {
+		telemetry.Logger.Warn().Msg("Warning: OAUTH_NATIVE_CLIENT_ID is not set; authentication will fail")
 	}
 
-	if settings.Auth0Scopes == "" {
-		telemetry.Logger.Warn().Msg("Warning: AUTH0_SCOPES is not set; authentication will fail")
+	if settings.OAuthAccountsAPIAudience == "" {
+		telemetry.Logger.Warn().Msg("Warning: OAUTH_ACCOUNTS_API_AUDIENCE is not set; authentication will fail")
+	}
+
+	// Zitadel has no custom API scopes, so it falls back to the standard ones
+	if settings.OAuthScopes == "" && provider != config.ProviderZitadel {
+		telemetry.Logger.Warn().Msg("Warning: OAUTH_SCOPES is not set; authentication will fail")
 	}
 }
 

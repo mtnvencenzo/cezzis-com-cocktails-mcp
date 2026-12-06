@@ -59,20 +59,24 @@
 #       value = trimsuffix("${var.app_url}/${data.azurerm_api_management_api.aisearch_api_version_v1.path}/${data.azurerm_api_management_api.aisearch_api_version_v1.version}", "/api/${data.azurerm_api_management_api.aisearch_api_version_v1.version}")
 #     },
 #     {
-#       name  = "AUTH0_ACCOUNTS_API_AUDIENCE"
-#       value = var.auth0_accounts_api_audience
+#       name  = "OAUTH_PROVIDER"
+#       value = lower(var.oauth_provider)
 #     },
 #     {
-#       name  = "AUTH0_NATIVE_CLIENT_ID"
-#       value = var.auth0_native_client_id
+#       name  = "OAUTH_ACCOUNTS_API_AUDIENCE"
+#       value = var.oauth_accounts_api_audience
 #     },
 #     {
-#       name  = "AUTH0_DOMAIN"
-#       value = var.auth0_domain
+#       name  = "OAUTH_NATIVE_CLIENT_ID"
+#       value = var.oauth_native_client_id
 #     },
 #     {
-#       name  = "AUTH0_SCOPES"
-#       value = var.auth0_scopes
+#       name  = "OAUTH_DOMAIN"
+#       value = var.oauth_domain
+#     },
+#     {
+#       name  = "OAUTH_SCOPES"
+#       value = var.oauth_scopes
 #     },
 #     {
 #       name  = "CEZZIS_BASE_URL"

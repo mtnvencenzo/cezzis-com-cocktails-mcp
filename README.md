@@ -12,7 +12,7 @@
 [![Project](https://img.shields.io/badge/project-Cezzis.com%20Cocktails-181717?logo=github&logoColor=white)](https://github.com/users/mtnvencenzo/projects/2)
 [![Website](https://img.shields.io/badge/website-cezzis.com-2ea44f?logo=google-chrome&logoColor=white)](https://www.cezzis.com)
 
-This repository contains the Go-based MCP server for Cezzis.com cocktails. It exposes a streamable HTTP MCP interface that lets MCP clients search cocktail data, retrieve cocktail details, authenticate against Auth0, and submit user ratings through the Cezzis platform APIs.
+This repository contains the Go-based MCP server for Cezzis.com cocktails. It exposes a streamable HTTP MCP interface that lets MCP clients search cocktail data, retrieve cocktail details, authenticate against the identity provider (Auth0 or Zitadel), and submit user ratings through the Cezzis platform APIs.
 
 
 ## Overview
@@ -24,7 +24,7 @@ Primary capabilities:
 
 - Search cocktails by free text.
 - Retrieve full cocktail details by cocktail ID.
-- Start and manage Auth0 device-flow authentication.
+- Start and manage OAuth device-flow authentication.
 - Submit authenticated cocktail ratings.
 - Expose health and MCP HTTP endpoints for local and deployed environments.
 
@@ -37,7 +37,7 @@ Primary capabilities:
 - Go 1.25.1
 - Model Context Protocol over streamable HTTP via `mark3labs/mcp-go`
 - OpenAPI-generated API clients for upstream Cezzis services
-- Auth0 device authorization flow
+- OAuth device authorization flow (Auth0 or Zitadel, chosen by `OAUTH_PROVIDER`)
 - PostgreSQL for MCP session token storage
 - OpenTelemetry and zerolog for observability
 - Kubernetes manifests for local deployed environments under `.iac/k8s`
@@ -58,7 +58,7 @@ Primary capabilities:
 │       ├── cmd/         # Application entry point
 │       └── internal/
 │           ├── api/     # Generated API clients
-│           ├── auth/    # Auth0 flow and token handling
+│           ├── auth/    # OAuth flow and token handling
 │           ├── db/      # PostgreSQL connection and setup
 │           ├── mcpserver/
 │           ├── middleware/
@@ -90,7 +90,7 @@ Tool execution requests rely on the `Mcp-Session-Id` header so the server can as
 | `search_cocktails` | Searches cocktail data using the upstream AI Search API |
 | `get_cocktail` | Returns detailed cocktail data for a specific cocktail ID |
 | `convert_to_plaintext` | Converts markdown or HTML-rich content into plain text |
-| `authentication_login_flow` | Starts the Auth0 device login flow |
+| `authentication_login_flow` | Starts the device login flow |
 | `auth_status` | Returns the authentication state for the current MCP session |
 | `authentication_logout_flow` | Clears tokens for the current MCP session |
 | `cocktail_rate` | Submits a cocktail rating for an authenticated user |
@@ -148,7 +148,7 @@ Also install `make` if it isn't already present (`sudo apt install build-essenti
 - Go 1.25.1+
 - PostgreSQL
 - Valid values for the upstream API hosts and subscription keys
-- Auth0 settings if you want to use authenticated tools
+- OAuth settings (identity provider, domain, client id, audience) if you want to use authenticated tools
 
 ### 1. Configure environment
 
@@ -167,10 +167,11 @@ ACCOUNTS_API_XKEY=replace-me
 AISEARCH_API_HOST=https://your-host/search
 AISEARCH_API_XKEY=replace-me
 
-AUTH0_DOMAIN=your-tenant.us.auth0.com
-AUTH0_NATIVE_CLIENT_ID=replace-me
-AUTH0_ACCOUNTS_API_AUDIENCE=https://api.cezzis.com/accounts
-AUTH0_SCOPES=openid offline_access profile email read:owned-account write:owned-account
+OAUTH_PROVIDER=auth0
+OAUTH_DOMAIN=your-tenant.us.auth0.com
+OAUTH_NATIVE_CLIENT_ID=replace-me
+OAUTH_ACCOUNTS_API_AUDIENCE=https://api.cezzis.com/accounts
+OAUTH_SCOPES=openid offline_access profile email read:owned-account write:owned-account
 
 CEZZIS_BASE_URL=https://www.cezzis.com
 
@@ -181,6 +182,19 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=replace-me
 POSTGRES_USE_TLS=false
 ```
+
+#### Identity provider
+
+`OAUTH_PROVIDER` selects the identity provider the device flow signs in with: `auth0` (the default) or `zitadel`. Moving between them is a configuration change only.
+
+| Setting | Auth0 | Zitadel |
+| --- | --- | --- |
+| `OAUTH_DOMAIN` | `login.cezzis.com` | `auth.cezzis.com` (a full URL such as `http://localhost:18080` also works, for a local instance) |
+| `OAUTH_NATIVE_CLIENT_ID` | Native application client id | Native application client id (device code and refresh token grants, no client secret) |
+| `OAUTH_ACCOUNTS_API_AUDIENCE` | API identifier, sent as `audience` | id of the Accounts API project, requested as an audience scope |
+| `OAUTH_SCOPES` | `openid offline_access profile email read:owned-account write:owned-account` | leave empty: the standard scopes are used and `offline_access` and the audience scope are added |
+
+With Zitadel the access token is a JWT (set on the application) whose audience contains the Accounts API project, and refreshing it keeps the original scopes.
 
 ### 2. Build and run
 

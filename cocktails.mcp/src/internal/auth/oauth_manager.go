@@ -58,27 +58,98 @@ func NewOAuthFlowManager(pool *pgxpool.Pool) *OAuthFlowManager {
 	return manager
 }
 
-// StartDeviceFlow initiates the device code authentication flow
-func (auth *OAuthFlowManager) StartDeviceFlow(ctx context.Context) (*DeviceCodeResponse, error) {
-	if strings.TrimSpace(auth.appSettings.Auth0Domain) == "" || strings.TrimSpace(auth.appSettings.Auth0NativeClientID) == "" {
-		return nil, fmt.Errorf("Auth0 not configured: set AUTH0_DOMAIN and AUTH0_NATIVE_CLIENT_ID")
+// configured checks that the settings needed to sign in are present and name a supported provider.
+func (auth *OAuthFlowManager) configured() error {
+	if strings.TrimSpace(auth.appSettings.OAuthDomain) == "" || strings.TrimSpace(auth.appSettings.OAuthNativeClientID) == "" {
+		return fmt.Errorf("OAuth not configured: set OAUTH_DOMAIN and OAUTH_NATIVE_CLIENT_ID")
 	}
-	deviceEndpoint := fmt.Sprintf("https://%s/oauth/device/code", strings.TrimRight(auth.appSettings.Auth0Domain, "/"))
+
+	_, err := auth.appSettings.Provider()
+	return err
+}
+
+func (auth *OAuthFlowManager) isZitadel() bool {
+	provider, err := auth.appSettings.Provider()
+	return err == nil && provider == config.ProviderZitadel
+}
+
+// deviceAuthorizationForm builds the device authorization request. Auth0 takes the API as an audience parameter;
+// Zitadel takes it as an audience scope, which RequestedScopes adds.
+func (auth *OAuthFlowManager) deviceAuthorizationForm() (url.Values, error) {
+	scope, err := auth.appSettings.RequestedScopes()
+	if err != nil {
+		return nil, err
+	}
 
 	data := url.Values{
-		"client_id": {auth.appSettings.Auth0NativeClientID},
-		"scope":     {auth.appSettings.Auth0Scopes},
+		"client_id": {auth.appSettings.OAuthNativeClientID},
+		"scope":     {scope},
 	}
-	audience := strings.TrimSpace(auth.appSettings.Auth0AccountsAPIAudience)
-	if audience != "" {
+
+	if audience := strings.TrimSpace(auth.appSettings.OAuthAccountsAPIAudience); audience != "" && !auth.isZitadel() {
 		data.Set("audience", audience)
 	}
 
+	return data, nil
+}
+
+// deviceTokenForm builds the token request that exchanges a device code.
+func (auth *OAuthFlowManager) deviceTokenForm(deviceCode string) url.Values {
+	data := url.Values{
+		"grant_type":  {"urn:ietf:params:oauth:grant-type:device_code"},
+		"client_id":   {auth.appSettings.OAuthNativeClientID},
+		"device_code": {deviceCode},
+	}
+
+	if audience := strings.TrimSpace(auth.appSettings.OAuthAccountsAPIAudience); audience != "" && !auth.isZitadel() {
+		data.Set("audience", audience)
+	}
+
+	return data
+}
+
+// refreshForm builds the refresh token request. Zitadel keeps the scopes (and so the audience) of the original grant,
+// so it is sent no scope or audience.
+func (auth *OAuthFlowManager) refreshForm(token *TokenResponse) url.Values {
+	data := url.Values{
+		"grant_type":    {"refresh_token"},
+		"client_id":     {auth.appSettings.OAuthNativeClientID},
+		"refresh_token": {token.RefreshToken},
+	}
+
+	if auth.isZitadel() {
+		return data
+	}
+
+	data.Set("scope", token.Scope)
+	if audience := strings.TrimSpace(auth.appSettings.OAuthAccountsAPIAudience); audience != "" {
+		data.Set("audience", audience)
+	}
+
+	return data
+}
+
+// StartDeviceFlow initiates the device code authentication flow
+func (auth *OAuthFlowManager) StartDeviceFlow(ctx context.Context) (*DeviceCodeResponse, error) {
+	if err := auth.configured(); err != nil {
+		return nil, err
+	}
+
+	deviceEndpoint, err := auth.appSettings.DeviceAuthorizationURL()
+	if err != nil {
+		return nil, err
+	}
+
+	data, err := auth.deviceAuthorizationForm()
+	if err != nil {
+		return nil, err
+	}
+
 	telemetry.Logger.Info().Ctx(ctx).
-		Str("scopes_requested", auth.appSettings.Auth0Scopes).
-		Str("audience", audience).
-		Bool("audience_included", audience != "").
-		Str("request_params", data.Encode()).
+		Str("provider", auth.appSettings.OAuthProvider).
+		Str("scopes_requested", data.Get("scope")).
+		Str("audience", auth.appSettings.OAuthAccountsAPIAudience).
+		Bool("audience_included", data.Get("audience") != "").
 		Msg("Starting device flow authentication")
 
 	req, err := http.NewRequestWithContext(ctx, "POST", deviceEndpoint, strings.NewReader(data.Encode()))
@@ -130,7 +201,10 @@ func (auth *OAuthFlowManager) StartDeviceFlow(ctx context.Context) (*DeviceCodeR
 //
 //nolint:gocyclo
 func (auth *OAuthFlowManager) PollForTokens(ctx context.Context, deviceCode *DeviceCodeResponse, sessionID string) (*TokenResponse, error) {
-	tokenEndpoint := fmt.Sprintf("https://%s/oauth/token", strings.TrimRight(auth.appSettings.Auth0Domain, "/"))
+	tokenEndpoint, err := auth.appSettings.TokenURL()
+	if err != nil {
+		return nil, err
+	}
 
 	pollInterval := time.Duration(deviceCode.Interval) * time.Second
 	if pollInterval < 5*time.Second {
@@ -150,19 +224,11 @@ func (auth *OAuthFlowManager) PollForTokens(ctx context.Context, deviceCode *Dev
 			return nil, fmt.Errorf("device code expired")
 		}
 
-		data := url.Values{
-			"grant_type":  {"urn:ietf:params:oauth:grant-type:device_code"},
-			"client_id":   {auth.appSettings.Auth0NativeClientID},
-			"device_code": {deviceCode.DeviceCode},
-		}
-		audience := strings.TrimSpace(auth.appSettings.Auth0AccountsAPIAudience)
-		if audience != "" {
-			data.Set("audience", audience)
-		}
+		data := auth.deviceTokenForm(deviceCode.DeviceCode)
 
 		telemetry.Logger.Debug().Ctx(ctx).
-			Str("audience", audience).
-			Bool("audience_included", audience != "").
+			Str("audience", data.Get("audience")).
+			Bool("audience_included", data.Get("audience") != "").
 			Msg("Polling for tokens")
 
 		req, err := http.NewRequestWithContext(ctx, "POST", tokenEndpoint, strings.NewReader(data.Encode()))
@@ -201,8 +267,10 @@ func (auth *OAuthFlowManager) PollForTokens(ctx context.Context, deviceCode *Dev
 			}
 
 			// Save tokens to storage
-			if err := auth.storage.SaveToken(ctx, sessionID, &tokenResp); err != nil {
-				telemetry.Logger.Warn().Ctx(ctx).Err(err).Msg("Failed to save tokens to storage")
+			if auth.storage != nil {
+				if err := auth.storage.SaveToken(ctx, sessionID, &tokenResp); err != nil {
+					telemetry.Logger.Warn().Ctx(ctx).Err(err).Msg("Failed to save tokens to storage")
+				}
 			}
 
 			telemetry.Logger.Info().Ctx(ctx).
@@ -218,6 +286,13 @@ func (auth *OAuthFlowManager) PollForTokens(ctx context.Context, deviceCode *Dev
 			if errorCode, ok := errorResp["error"].(string); ok {
 				if errorCode == "authorization_pending" {
 					telemetry.Logger.Debug().Ctx(ctx).Msg("Authorization still pending, continuing to poll...")
+					time.Sleep(pollInterval)
+					continue
+				}
+				if errorCode == "slow_down" {
+					// The provider asks for a longer interval between polls (RFC 8628)
+					pollInterval += 5 * time.Second
+					telemetry.Logger.Debug().Ctx(ctx).Dur("poll_interval", pollInterval).Msg("Polling too fast, slowing down")
 					time.Sleep(pollInterval)
 					continue
 				}
@@ -270,23 +345,36 @@ func (auth *OAuthFlowManager) refreshAccessToken(ctx context.Context, sessionID 
 		return nil, fmt.Errorf("no refresh token available")
 	}
 
-	if strings.TrimSpace(auth.appSettings.Auth0Domain) == "" || strings.TrimSpace(auth.appSettings.Auth0NativeClientID) == "" {
-		return nil, fmt.Errorf("Auth0 not configured: set AUTH0_DOMAIN and AUTH0_NATIVE_CLIENT_ID")
+	newToken, err := auth.refreshWithToken(ctx, token)
+	if err != nil {
+		return nil, err
 	}
 
-	tokenURL := fmt.Sprintf("https://%s/oauth/token", strings.TrimRight(auth.appSettings.Auth0Domain, "/"))
-
-	data := url.Values{
-		"grant_type":    {"refresh_token"},
-		"client_id":     {auth.appSettings.Auth0NativeClientID},
-		"refresh_token": {token.RefreshToken},
-		"scope":         {token.Scope},
+	if auth.storage != nil {
+		if err := auth.storage.SaveToken(ctx, sessionID, newToken); err != nil {
+			telemetry.Logger.Error().Ctx(ctx).Err(err).Msg("Failed to save refreshed tokens to storage")
+		}
 	}
 
-	audience := strings.TrimSpace(auth.appSettings.Auth0AccountsAPIAudience)
-	if audience != "" {
-		data.Set("audience", audience)
+	telemetry.Logger.Info().
+		Str("scopes_granted", newToken.Scope).
+		Msg("Successfully refreshed access tokens")
+
+	return newToken, nil
+}
+
+// refreshWithToken exchanges a refresh token for new tokens at the provider.
+func (auth *OAuthFlowManager) refreshWithToken(ctx context.Context, token *TokenResponse) (*TokenResponse, error) {
+	if err := auth.configured(); err != nil {
+		return nil, err
 	}
+
+	tokenURL, err := auth.appSettings.TokenURL()
+	if err != nil {
+		return nil, err
+	}
+
+	data := auth.refreshForm(token)
 
 	req, err := http.NewRequestWithContext(ctx, "POST", tokenURL, strings.NewReader(data.Encode()))
 	if err != nil {
@@ -322,15 +410,13 @@ func (auth *OAuthFlowManager) refreshAccessToken(ctx context.Context, sessionID 
 		newToken.ExpiresAt = time.Now().Add(time.Duration(newToken.ExpiresIn-60) * time.Second)
 	}
 
-	if auth.storage != nil {
-		if err := auth.storage.SaveToken(ctx, sessionID, &newToken); err != nil {
-			telemetry.Logger.Error().Ctx(ctx).Err(err).Msg("Failed to save refreshed tokens to storage")
-		}
+	// The provider may not rotate the refresh token; keep the one in use
+	if newToken.RefreshToken == "" {
+		newToken.RefreshToken = token.RefreshToken
 	}
-
-	telemetry.Logger.Info().
-		Str("scopes_granted", newToken.Scope).
-		Msg("Successfully refreshed access tokens")
+	if newToken.Scope == "" {
+		newToken.Scope = token.Scope
+	}
 
 	return &newToken, nil
 }
