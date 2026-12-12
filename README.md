@@ -5,7 +5,7 @@
 [![CI](https://github.com/mtnvencenzo/cezzis-com-cocktails-mcp/actions/workflows/cezzis-mcp-cicd.yaml/badge.svg?branch=main)](https://github.com/mtnvencenzo/cezzis-com-cocktails-mcp/actions/workflows/cezzis-mcp-cicd.yaml)
 [![Release](https://img.shields.io/github/v/release/mtnvencenzo/cezzis-com-cocktails-mcp?include_prereleases)](https://github.com/mtnvencenzo/cezzis-com-cocktails-mcp/releases)
 [![License](https://img.shields.io/badge/license-Proprietary-lightgrey)](LICENSE)
-![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)
 [![Last commit](https://img.shields.io/github/last-commit/mtnvencenzo/cezzis-com-cocktails-mcp?branch=main)](https://github.com/mtnvencenzo/cezzis-com-cocktails-mcp/commits/main)
 [![Issues](https://img.shields.io/github/issues/mtnvencenzo/cezzis-com-cocktails-mcp)](https://github.com/mtnvencenzo/cezzis-com-cocktails-mcp/issues)
 [![Docs](https://img.shields.io/badge/docs-MCP-blue)](https://modelcontextprotocol.io)
@@ -34,13 +34,13 @@ Primary capabilities:
 
 ## Tech Stack
 
-- Go 1.25.1
+- Go 1.26 (per `go.mod`; CI builds with 1.27.1)
 - Model Context Protocol over streamable HTTP via `mark3labs/mcp-go`
 - OpenAPI-generated API clients for upstream Cezzis services
 - OAuth device authorization flow (Auth0 or Zitadel, chosen by `OAUTH_PROVIDER`)
 - PostgreSQL for MCP session token storage
 - OpenTelemetry and zerolog for observability
-- Kubernetes manifests for local deployed environments under `.iac/k8s`
+- Kubernetes manifests for local deployed environments under `.iac/k8s-loc` and `.iac/k8s-cloudsync`
 - Terraform for production Azure infrastructure under `.iac/terraform`
 
 ## Repo Structure
@@ -49,7 +49,8 @@ Primary capabilities:
 .
 ├── .iac/
 │   ├── argocd/      # Argo CD manifests for cluster sync
-│   ├── k8s/         # Local Kubernetes deployment manifests
+│   ├── k8s-loc/        # Kubernetes manifests for the local deployed environment
+│   ├── k8s-cloudsync/  # Kubernetes manifests for the cloud-sync deployed environment
 │   └── terraform/   # Production Azure infrastructure
 ├── .vscode/         # IDE launch configuration
 ├── cocktails.mcp/
@@ -101,7 +102,7 @@ Tool execution requests rely on the `Mcp-Session-Id` header so the server can as
 
 ## Getting Started: Go Environment Setup
 
-On a fresh machine (e.g. a new Ubuntu install), install Go from the official upstream tarball rather than the distro package manager, since apt-provided Go versions are often out of date or mismatched with the version this project targets (Go 1.25.1+). Install into `/usr/local/go`, the standard location recommended by the official Go docs, so `go` is available to every user on the machine.
+On a fresh machine (e.g. a new Ubuntu install), install Go from the official upstream tarball rather than the distro package manager, since apt-provided Go versions are often out of date or mismatched with the version this project targets (Go 1.26+; CI builds with 1.27.1). Install into `/usr/local/go`, the standard location recommended by the official Go docs, so `go` is available to every user on the machine.
 
 ```bash
 # 1. Download the official Go tarball (check https://go.dev/dl/ for the latest version)
@@ -145,7 +146,7 @@ Also install `make` if it isn't already present (`sudo apt install build-essenti
 
 ### Prerequisites
 
-- Go 1.25.1+
+- Go 1.26+
 - PostgreSQL
 - Valid values for the upstream API hosts and subscription keys
 - OAuth settings (identity provider, domain, client id, audience) if you want to use authenticated tools
@@ -211,7 +212,7 @@ For IDE-based debugging, use the launch configuration in `.vscode/launch.json`. 
 
 ### 4. Optional local Kubernetes deployment
 
-The manifests in `.iac/k8s` are for a local deployed environment. They define the Deployment, Service, Ingress, ConfigMap, and ExternalSecret wiring used when running the app in a local cluster.
+The manifests in `.iac/k8s-loc` and `.iac/k8s-cloudsync` are for locally deployed environments. They define the Deployment, Service, Ingress, ConfigMap, and ExternalSecret wiring used when running the app in a local cluster.
 
 To sync that setup through Argo CD:
 
@@ -232,6 +233,10 @@ kubectl apply -f https://raw.githubusercontent.com/mtnvencenzo/cezzis-com-cockta
 ## Production Notes
 
 Production infrastructure for this application is defined in `.iac/terraform`. In production, the MCP app is hosted in Azure Container Apps, sits behind Azure API Management, and is reached externally through Azure Front Door.
+
+## AI-Assisted Development
+
+This repo carries AI-assistant configuration: `.github/agent-instructions.md` is the canonical, tool-neutral source (with `.github/copilot-instructions.md` symlinked to it), `.clinerules/` holds the Cline rules (always-on + path-conditional) and the policy hooks, and `.github/skills/` holds the SOPs (`sync-generated-api-clients`, `add-mcp-tool`). See [`.github/README.md`](.github/README.md) for the layout and the hook policy. Enable **Hooks** in Cline's feature settings per workspace to activate the PreToolUse/PostToolUse policy.
 
 ## License
 

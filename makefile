@@ -92,7 +92,7 @@ prepare: tidy imports fmt vet lint test
 compile: clean build copyenv
 
 docker-build:
-	cd ./cocktails.mcp && docker build -t cocktails-mcp -f ./Dockerfile .
+	docker build -t cocktails-mcp -f ./Dockerfile .
 
 compile-docker: clean build copyenv docker-build
 

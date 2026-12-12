@@ -76,3 +76,9 @@ node_modules/
 
 /**/coverage.out
 /**/cobertura.xml
+__debug_bin*
+
+# Terraform plan/state artifacts (never commit)
+*.tfplan
+*.plan.txt
+*.tfstate*

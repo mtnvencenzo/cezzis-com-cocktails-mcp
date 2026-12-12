@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [main]
     paths-ignore:
-      - '.iac/k8s/kustomization.yaml'
       - '.iac/k8s-loc/kustomization.yaml'
       - '.iac/k8s-cloudsync/kustomization.yaml'
       - '.vscode/**'
@@ -13,7 +12,6 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - '.iac/k8s/kustomization.yaml'
       - '.iac/k8s-loc/kustomization.yaml'
       - '.iac/k8s-cloudsync/kustomization.yaml'
       - '.vscode/**'

@@ -1250,7 +1250,7 @@ type GetCocktailParams struct {
 	// ResolveIngredients Whether to resolve the ingredients display values in the content
 	ResolveIngredients *bool `form:"resolveIngredients,omitempty" json:"resolveIngredients,omitempty"`
 
-	// MeasurementSystem The measurement system for ingredient display values (imperial or metric).
+	// MeasurementSystem The measurement system for ingredient display values (imperial or metric). Defaults to the preferred system of the response language.
 	MeasurementSystem *GetCocktailParamsMeasurementSystem `form:"measurementSystem,omitempty" json:"measurementSystem,omitempty"`
 
 	// AcceptLanguage Preferred response languages, using standard Accept-Language syntax (for example 'de-AT,de;q=0.9,en;q=0.8'). The best supported language is selected; when none is supported, or a translation is missing, the API's default language is used. The selected language is returned in Content-Language.
@@ -1439,25 +1439,33 @@ type ClientInterface interface {
 	// PublishCocktailsWithBody performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Publishes the cocktails to an event stream.
+	// Publishes the cocktails to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	PublishCocktailsWithBody(ctx context.Context, params *PublishCocktailsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PublishCocktailsWithApplicationJSONXAPIVersion10Body performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request.
 	// Takes a body of the `application/json; x-api-version=1.0` content type.
 	//
-	// Publishes the cocktails to an event stream.
+	// Publishes the cocktails to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	PublishCocktailsWithApplicationJSONXAPIVersion10Body(ctx context.Context, params *PublishCocktailsParams, body PublishCocktailsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PublishIngredientsWithBody performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Publishes the ingredients to an event stream.
+	// Publishes the ingredients to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	PublishIngredientsWithBody(ctx context.Context, params *PublishIngredientsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PublishIngredientsWithApplicationJSONXAPIVersion10Body performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request.
 	// Takes a body of the `application/json; x-api-version=1.0` content type.
 	//
-	// Publishes the ingredients to an event stream.
+	// Publishes the ingredients to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	PublishIngredientsWithApplicationJSONXAPIVersion10Body(ctx context.Context, params *PublishIngredientsParams, body PublishIngredientsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCocktailCollections performs a GET /api/v1/cocktails/collections (the `GetCocktailCollections` operationId) request.
@@ -1548,7 +1556,9 @@ type ClientInterface interface {
 // PublishCocktailsWithBody performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request,
 // with any type of body and a specified content type.
 //
-// Publishes the cocktails to an event stream.
+// # Publishes the cocktails to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 func (c *Client) PublishCocktailsWithBody(ctx context.Context, params *PublishCocktailsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishCocktailsRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -1564,7 +1574,9 @@ func (c *Client) PublishCocktailsWithBody(ctx context.Context, params *PublishCo
 // PublishCocktailsWithApplicationJSONXAPIVersion10Body performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request.
 // Takes a body of the `application/json; x-api-version=1.0` content type.
 //
-// Publishes the cocktails to an event stream.
+// # Publishes the cocktails to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 func (c *Client) PublishCocktailsWithApplicationJSONXAPIVersion10Body(ctx context.Context, params *PublishCocktailsParams, body PublishCocktailsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishCocktailsRequestWithApplicationJSONXAPIVersion10Body(c.Server, params, body)
 	if err != nil {
@@ -1580,7 +1592,9 @@ func (c *Client) PublishCocktailsWithApplicationJSONXAPIVersion10Body(ctx contex
 // PublishIngredientsWithBody performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request,
 // with any type of body and a specified content type.
 //
-// Publishes the ingredients to an event stream.
+// # Publishes the ingredients to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 func (c *Client) PublishIngredientsWithBody(ctx context.Context, params *PublishIngredientsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishIngredientsRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -1596,7 +1610,9 @@ func (c *Client) PublishIngredientsWithBody(ctx context.Context, params *Publish
 // PublishIngredientsWithApplicationJSONXAPIVersion10Body performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request.
 // Takes a body of the `application/json; x-api-version=1.0` content type.
 //
-// Publishes the ingredients to an event stream.
+// # Publishes the ingredients to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 func (c *Client) PublishIngredientsWithApplicationJSONXAPIVersion10Body(ctx context.Context, params *PublishIngredientsParams, body PublishIngredientsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishIngredientsRequestWithApplicationJSONXAPIVersion10Body(c.Server, params, body)
 	if err != nil {
@@ -3184,7 +3200,9 @@ type ClientWithResponsesInterface interface {
 	// PublishCocktailsWithBodyWithResponse performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Publishes the cocktails to an event stream.
+	// Publishes the cocktails to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PublishCocktailsWithBodyWithResponse(ctx context.Context, params *PublishCocktailsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishCocktailsResponse, error)
@@ -3192,13 +3210,17 @@ type ClientWithResponsesInterface interface {
 	// PublishCocktailsWithApplicationJSONXAPIVersion10BodyWithResponse performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request.
 	// Takes a body of the `application/json; x-api-version=1.0` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Publishes the cocktails to an event stream.
+	// Publishes the cocktails to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	PublishCocktailsWithApplicationJSONXAPIVersion10BodyWithResponse(ctx context.Context, params *PublishCocktailsParams, body PublishCocktailsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*PublishCocktailsResponse, error)
 
 	// PublishIngredientsWithBodyWithResponse performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Publishes the ingredients to an event stream.
+	// Publishes the ingredients to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PublishIngredientsWithBodyWithResponse(ctx context.Context, params *PublishIngredientsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishIngredientsResponse, error)
@@ -3206,7 +3228,9 @@ type ClientWithResponsesInterface interface {
 	// PublishIngredientsWithApplicationJSONXAPIVersion10BodyWithResponse performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request.
 	// Takes a body of the `application/json; x-api-version=1.0` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Publishes the ingredients to an event stream.
+	// Publishes the ingredients to an event stream
+	//
+	// Requires the role: admin:cezzi-cocktails.
 	PublishIngredientsWithApplicationJSONXAPIVersion10BodyWithResponse(ctx context.Context, params *PublishIngredientsParams, body PublishIngredientsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*PublishIngredientsResponse, error)
 
 	// GetCocktailCollectionsWithResponse performs a GET /api/v1/cocktails/collections (the `GetCocktailCollections` operationId) request.
@@ -4257,7 +4281,9 @@ func (r TypeAheadResponse) ContentType() string {
 // PublishCocktailsWithBodyWithResponse performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request,
 // with any type of body and a specified content type.
 //
-// Publishes the cocktails to an event stream.
+// # Publishes the cocktails to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PublishCocktailsWithBodyWithResponse(ctx context.Context, params *PublishCocktailsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishCocktailsResponse, error) {
@@ -4271,7 +4297,9 @@ func (c *ClientWithResponses) PublishCocktailsWithBodyWithResponse(ctx context.C
 // PublishCocktailsWithApplicationJSONXAPIVersion10BodyWithResponse performs a PUT /api/v1/cocktails/admin/pub (the `PublishCocktails` operationId) request.
 // Takes a body of the `application/json; x-api-version=1.0` content type, and returns a wrapper object for the known response body format(s).
 //
-// Publishes the cocktails to an event stream.
+// # Publishes the cocktails to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 func (c *ClientWithResponses) PublishCocktailsWithApplicationJSONXAPIVersion10BodyWithResponse(ctx context.Context, params *PublishCocktailsParams, body PublishCocktailsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*PublishCocktailsResponse, error) {
 	rsp, err := c.PublishCocktailsWithApplicationJSONXAPIVersion10Body(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -4283,7 +4311,9 @@ func (c *ClientWithResponses) PublishCocktailsWithApplicationJSONXAPIVersion10Bo
 // PublishIngredientsWithBodyWithResponse performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request,
 // with any type of body and a specified content type.
 //
-// Publishes the ingredients to an event stream.
+// # Publishes the ingredients to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PublishIngredientsWithBodyWithResponse(ctx context.Context, params *PublishIngredientsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishIngredientsResponse, error) {
@@ -4297,7 +4327,9 @@ func (c *ClientWithResponses) PublishIngredientsWithBodyWithResponse(ctx context
 // PublishIngredientsWithApplicationJSONXAPIVersion10BodyWithResponse performs a PUT /api/v1/cocktails/admin/pub/ingredients (the `PublishIngredients` operationId) request.
 // Takes a body of the `application/json; x-api-version=1.0` content type, and returns a wrapper object for the known response body format(s).
 //
-// Publishes the ingredients to an event stream.
+// # Publishes the ingredients to an event stream
+//
+// Requires the role: admin:cezzi-cocktails.
 func (c *ClientWithResponses) PublishIngredientsWithApplicationJSONXAPIVersion10BodyWithResponse(ctx context.Context, params *PublishIngredientsParams, body PublishIngredientsApplicationJSONXAPIVersion10RequestBody, reqEditors ...RequestEditorFn) (*PublishIngredientsResponse, error) {
 	rsp, err := c.PublishIngredientsWithApplicationJSONXAPIVersion10Body(ctx, params, body, reqEditors...)
 	if err != nil {
